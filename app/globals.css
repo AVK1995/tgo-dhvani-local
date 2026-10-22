@@ -1,0 +1,115 @@
+/* ════════════════════════════════════════════════════════════════
+   TGO-DHVANI · globals.css
+   PART 1 of the SDP VSL skin: the THEME token block. landing.css is
+   token-only, so the whole page re-themes from here.
+
+   THEME: FIMS Cliniq (fimscliniq.com, its Elementor globals): slate navy
+   #1C2E38, leaf green #8FC641 (its buttons), soft blue #92B5C8, pale yellow
+   #FFE498, near-white #F0F5F5, grey text #778286. Epilogue heads, DM Sans
+   body. None of the light colours passes as text on white, so text accents
+   on light grounds are navy; green is a fill.
+
+   Tokens live on :root (skin law 1) so LAUNCH's checkout, booking,
+   thank-you, policy and footer CSS read the same palette. The next/font
+   variables they reference are set on <html> by app/layout.tsx (law 2).
+================================================================ */
+
+:root {
+  /* ---- ACCENT ---- */
+  --brand: #8FC641;  --brand-rgb: 143,198,65;
+  --brand-bright: #8FC641;  --brand-bright-rgb: 143,198,65;
+  --brand-deep: #1C2E38;
+
+  /* ---- LIGHT NEUTRALS ---- */
+  --bg: #FFFFFF;
+  --bg-alt: #F0F5F5;
+  --card: #FFFFFF;
+  --ink: #1C2E38;  --ink-rgb: 28,46,56;
+  --ink-soft: #778286;
+  --muted: #778286;
+  --border: rgba(146,181,200,.45);
+  --border-strong: #92B5C8;
+
+  /* ---- DARK NEUTRALS ---- */
+  --bg-dark: #1C2E38;
+  --bg-dark-alt: #1C2E38;
+  --bg-dark-elev: #1C2E38;
+  --ink-dark: #FFFFFF;
+  --ink-dark-soft: #F0F5F5;
+  --muted-dark: #92B5C8;
+  --border-dark: rgba(146,181,200,.22);
+  --border-dark-strong: rgba(146,181,200,.4);
+
+  /* ---- FUNCTIONAL ---- */
+  --success: #8FC641;
+  --danger: #DC2626;  --danger-rgb: 220,38,38;
+  --star: #FBBF24;
+  --gold: #FFE498;
+
+  /* ---- TYPE: Epilogue heads, DM Sans body (FIMS Cliniq) ---- */
+  --fh: var(--font-epilogue), 'Epilogue', 'Helvetica Neue', sans-serif;
+  --fb: var(--font-dmsans), 'DM Sans', 'Helvetica Neue', sans-serif;
+  --fh-weight: 600;
+  --fh-weight-sub: 600;
+
+  /* ---- RADII ---- */
+  --r-sm: 8px; --r: 12px; --r-lg: 18px; --r-xl: 28px;
+
+  /* ---- ROLE ALIASES (one accent: action and accent word ARE the brand) ---- */
+  --brand-soft: rgba(var(--brand-rgb), .10);
+  --brand-ring: rgba(var(--brand-rgb), .25);
+  --brand-fill: rgba(var(--brand-rgb), .08);
+  --brand-text: var(--brand-deep);
+  --leaf: var(--brand);
+  --action: var(--brand);  --action-rgb: var(--brand-rgb);
+  --action-bright: var(--brand-bright);
+  --action-deep: var(--brand-deep);
+  --action-fill: rgba(var(--brand-rgb), .08);
+  --accent-word: var(--brand);
+  --accent-text-light: var(--brand-deep);
+  --accent-text-dark: var(--brand-bright);
+  --announce-chip: var(--bg-dark);
+  --announce-chip-ink: #FFFFFF;
+  --cta-ink: #1C2E38;
+
+  /* ---- DERIVED ---- */
+  --grad-brand:     linear-gradient(135deg, var(--brand-deep), var(--brand));
+  --grad-announce:  linear-gradient(90deg, var(--brand-deep), var(--brand) 50%, var(--brand-deep));
+  --grad-cta:       var(--action);
+  --grad-urgency:   linear-gradient(135deg, var(--danger) 0%, #EF4444 100%);
+  --grad-guarantee: linear-gradient(135deg, var(--bg-dark-alt), var(--bg-dark-elev));
+  --hero-stage:     linear-gradient(180deg, #FFFFFF 0%, #F0F5F5 100%);
+  --hero-bloom:     radial-gradient(circle, rgba(var(--brand-rgb), .18), transparent 65%);
+  --glow-cta:       0 8px 28px rgba(var(--brand-rgb), .35);
+  --glow-cta-hover: 0 12px 36px rgba(var(--brand-rgb), .5);
+  --shadow-card:    0 2px 12px rgba(var(--ink-rgb), .04);
+  --shadow-card-hover: 0 8px 24px rgba(var(--brand-rgb), .12);
+  --inset-hi:       inset 0 1px 0 rgba(255,255,255,.22);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+
+html, body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--fb);
+  line-height: 1.6;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--brand-text); text-decoration: none; }
+img { max-width: 100%; height: auto; display: block; }
+button { font-family: inherit; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
