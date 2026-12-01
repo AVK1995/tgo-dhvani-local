@@ -730,6 +730,8 @@
   background: var(--bg-dark-alt);
 }
 .sdp-root .sdp-sheet-pic > img { width: 100%; height: 100%; max-width: none; object-fit: contain; }
+.sdp-sheet-track { display: contents; }
+.sdp-sheet-dup { display: none; }
 .sdp-sheet-pic .sdp-ph { height: 100%; border: 0; border-radius: 0; padding: 8px; }
 .sdp-sheet-pic .sdp-ph-icon { display: none; }
 .sdp-sheet-pic .sdp-ph-label { font-size: 11px; }
@@ -1068,17 +1070,19 @@
   .sdp-wa-card { margin-right: 12px; max-width: 86vw; }
 
   .sdp-root .sdp-coach-body p { font-size: 14px; line-height: 1.8; }
-  /* Phone: one swipeable row, edge to edge, snapping to each picture. */
+  /* Phone: one edge-to-edge auto-scrolling row. Margin-right, not gap, so
+     the duplicate set starts exactly at -50% and the loop never jumps. */
   .sdp-sheet {
-    --pic-h: 200px; gap: 10px;
-    flex-wrap: nowrap; justify-content: flex-start;
-    overflow-x: auto; overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory; scroll-padding-inline: 22px;
-    margin-inline: -22px; padding-inline: 22px; padding-bottom: 4px;
-    scrollbar-width: none;
+    --pic-h: 200px;
+    display: block; overflow: hidden;
+    margin-inline: -22px; padding-inline: 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   }
-  .sdp-sheet::-webkit-scrollbar { display: none; }
-  .sdp-sheet-pic { scroll-snap-align: start; }
+  .sdp-sheet-track { display: flex; width: max-content; animation: sdpWaRtl 45s linear infinite; }
+  .sdp-sheet-dup { display: flex; }
+  .sdp-sheet-pic { margin-right: 10px; }
+  .sdp-sheet:active .sdp-sheet-track { animation-play-state: paused; }
 
   .sdp-prog-grid { grid-template-columns: 1fr; gap: 14px; }
   .sdp-prog-card { padding: 20px 18px; }
@@ -1142,6 +1146,9 @@
   .sdp-wa-row.ltr .sdp-wa-track,
   .sdp-wa-row.rtl .sdp-wa-track { animation: none; transform: none; }
   .sdp-wa-dup { display: none; }
+  .sdp-sheet-track { animation: none; }
+  .sdp-sheet-dup { display: none; }
+  .sdp-sheet { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
   .sdp-wa-row {
     overflow-x: auto; -webkit-overflow-scrolling: touch;
     -webkit-mask-image: none; mask-image: none;

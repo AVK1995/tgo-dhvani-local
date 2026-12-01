@@ -12,8 +12,8 @@ import { SectionMasthead } from './SectionMasthead';
  *
  * 5a is the nine pictures: a contact sheet, fixed height and natural width,
  * so nothing a picture carries (a book cover, an award, a caption) is
- * cropped. Static: the two proof sections above already carry four moving
- * rows.
+ * cropped. Static wrapped grid on desktop; on phones one auto-scrolling row
+ * (the second set is the loop's duplicate, hidden on desktop).
  *
  * The pictures are public/media-release/media-NN.webp, 360px tall (2x the
  * drawn 180px), ordered award, TV, press, then events.
@@ -32,6 +32,15 @@ const PICS: Pic[] = [
   { src: '/media-release/media-08.webp', w: 540, h: 360, alt: 'Dhvani Shah at a community career guidance event' },
   { src: '/media-release/media-09.webp', w: 202, h: 360, alt: 'Dhvani Shah receiving an award on stage' },
 ];
+
+function SheetPic({ p }: { p: Pic }) {
+  return (
+    <div className="sdp-sheet-pic" style={{ '--ar': (p.w / p.h).toFixed(4) } as CSSProperties}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={asset(p.src)} alt={p.alt} width={p.w} height={p.h} loading="lazy" decoding="async" />
+    </div>
+  );
+}
 
 export function Expert() {
   return (
@@ -86,12 +95,16 @@ export function Expert() {
         </div>
 
         <div className="sdp-sheet" aria-label="Pictures of Dhvani’s work" data-sdp-reveal>
-          {PICS.map((p, i) => (
-            <div className="sdp-sheet-pic" key={i} style={{ '--ar': (p.w / p.h).toFixed(4) } as CSSProperties}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={asset(p.src)} alt={p.alt} width={p.w} height={p.h} loading="lazy" decoding="async" />
+          <div className="sdp-sheet-track">
+            {PICS.map((p, i) => (
+              <SheetPic key={i} p={p} />
+            ))}
+            <div className="sdp-sheet-dup" aria-hidden>
+              {PICS.map((p, i) => (
+                <SheetPic key={i} p={{ ...p, alt: '' }} />
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       </div>
     </section>

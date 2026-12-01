@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { DM_Sans, Epilogue } from 'next/font/google';
+import localFont from 'next/font/local';
 
 import './globals.css';
 import './footer.css';
@@ -8,17 +8,18 @@ import Analytics from '@/components/shared/Analytics';
 import FunnelTracker from '@/components/shared/FunnelTracker';
 import MetaPixel from '@/components/shared/MetaPixel';
 
-/* Both variables go on <html>: the tokens that read them are declared on :root. */
-const display = Epilogue({
-  weight: ['500', '600', '700'],
-  subsets: ['latin'],
+/* Self-hosted (Latin variable files) so the build never fetches Google Fonts.
+   Both variables go on <html>: the tokens that read them are declared on :root. */
+const display = localFont({
+  src: './fonts/epilogue-latin.woff2',
+  weight: '500 700',
   variable: '--font-epilogue',
   display: 'swap',
 });
 
-const body = DM_Sans({
-  weight: ['400', '500', '600', '700'],
-  subsets: ['latin'],
+const body = localFont({
+  src: './fonts/dm-sans-latin.woff2',
+  weight: '400 700',
   variable: '--font-dmsans',
   display: 'swap',
 });
