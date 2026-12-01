@@ -1,15 +1,15 @@
 import type { CSSProperties } from 'react';
 import { feeLabel } from '@/lib/site';
+import { asset } from './asset-version';
 import { CtaLockup } from './CtaLockup';
-import { ArrowDownIcon, StarIcon } from './icons';
-import { VslFrame } from './VslFrame';
+import { StarIcon } from './icons';
 
 /**
- * BEAT 1 · hero / VSL (§8 focal media, the heaviest composite).
+ * BEAT 1 · hero.
  *
  * Copy order, fixed: audience pill → three-tier H1 → deck → lead →
- * condition chips (the copy's 3 + 4 rows) → watch cue → VSL → CTA lockup →
- * credibility table. The copy has no outcome-pill row, so none is built.
+ * condition chips (the copy's 3 + 4 rows) → Dhvani's credential infographic →
+ * CTA lockup → credibility table. The copy has no outcome-pill row, so none is built.
  */
 const CHIP_ROWS = [
   ['Grades 1, 2 or 3 Fatty Liver', 'Belly Fat', 'High Cholesterol'],
@@ -70,14 +70,16 @@ export function Hero() {
           ))}
         </div>
 
-        <a className="sdp-above-vsl" href="#vsl" data-sdp-reveal style={d('.20s')}>
-          Watch the short video below
-          <span className="sdp-above-vsl-arrow" aria-hidden>
-            <ArrowDownIcon />
-          </span>
-        </a>
-
-        <VslFrame />
+        <div className="sdp-hero-portrait" data-sdp-reveal style={d('.22s')}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={asset('/health-achiever-infographic.webp')}
+            alt="Dhvani Shah: 25,000+ clients in 20+ countries, Indian Achievers Forum 40 Under 40, 17+ years in liver, gut and metabolic health"
+            width={1200}
+            height={900}
+            decoding="async"
+          />
+        </div>
 
         <div data-sdp-reveal style={d('.26s')}>
           <CtaLockup />

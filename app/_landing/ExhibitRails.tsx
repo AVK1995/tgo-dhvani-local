@@ -60,6 +60,22 @@ function Tile({ ex, inert, onPlay }: { ex: Exhibit; inert?: boolean; onPlay: (ex
     );
   }
 
+  if (ex.kind === 'report' && ex.src) {
+    return (
+      <button
+        type="button"
+        className="sdp-ex sdp-ex-report"
+        style={style}
+        onClick={() => onPlay(ex)}
+        tabIndex={inert ? -1 : 0}
+        aria-label={`Enlarge ${ex.label}`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={asset(ex.src)} alt={ex.label} width={ex.w} height={ex.h} loading="eager" fetchPriority="low" decoding="async" />
+      </button>
+    );
+  }
+
   return (
     <div className="sdp-ex" style={style}>
       {ex.src ? (
@@ -126,7 +142,7 @@ export function ExhibitRails({ rowA, rowB }: { rowA: Exhibit[]; rowB: Exhibit[] 
       <dialog
         ref={dialog}
         className="sdp-lb"
-        aria-label={open?.label ?? 'Testimonial video'}
+        aria-label={open?.label ?? 'Client proof'}
         onClose={() => setOpen(null)}
         onClick={(e) => {
           if (e.target === e.currentTarget) setOpen(null);
@@ -142,7 +158,13 @@ export function ExhibitRails({ rowA, rowB }: { rowA: Exhibit[]; rowB: Exhibit[] 
             />
           </div>
         )}
-        <button type="button" className="sdp-lb-close" onClick={() => setOpen(null)} aria-label="Close video">
+        {open && !open.vimeoId && open.src && (
+          <div className="sdp-lb-frame is-image" style={{ '--ar': (open.w / open.h).toFixed(4) } as CSSProperties}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={asset(open.src)} alt={open.label} width={open.w} height={open.h} decoding="async" />
+          </div>
+        )}
+        <button type="button" className="sdp-lb-close" onClick={() => setOpen(null)} aria-label="Close">
           <CloseIcon />
         </button>
       </dialog>

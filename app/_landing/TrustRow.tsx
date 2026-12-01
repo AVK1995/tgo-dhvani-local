@@ -5,11 +5,10 @@ import { ShieldCheckIcon, StarIcon } from './icons';
  * BEAT 0b · trust row (§12, hairline chip row).
  * "[Photos] ★★★★★ 5.0 Review | 🛡️ 100% Results Guarantee".
  *
- * AVATARS: real reviewers only, people who agreed to be shown. Until they
- * are supplied each ring renders as a dashed PENDING ring, never a stock
- * face. Square crops, ~96px (3x the 32px ring).
+ * AVATARS: real clients only, never a stock face. Cropped from the "after"
+ * side of before/afters 1 to 4. Square crops, 96px (3x the 32px ring).
  */
-const AVATARS: string[] = ['', '', '', ''];
+const AVATARS: string[] = ['/avatars/av-01.webp', '/avatars/av-02.webp', '/avatars/av-03.webp', '/avatars/av-04.webp'];
 
 export function TrustRow() {
   return (

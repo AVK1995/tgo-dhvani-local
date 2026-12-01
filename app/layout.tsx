@@ -27,8 +27,6 @@ export const metadata: Metadata = {
   title: 'Reverse Fatty Liver Naturally, Even With High Cholesterol or Chronic Gut Issues',
   description:
     'Through A Personalised Root-Cause Approach Designed To Improve Liver Health Naturally.',
-  /* Pre-launch: the claims are not signed off. Comes off after that, not before. */
-  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -76,9 +76,8 @@
   width: 78px; height: 78px; margin: 0 auto 22px;
   border-radius: 20px;
   background: var(--grad-brand);
-  color: var(--brand-bright);
+  color: #fff;
   box-shadow: 0 12px 30px rgba(0, 0, 0, .34);
-  transform: rotate(-4deg);
 }
 .dh-ty .ty-seal svg { stroke: currentColor; fill: none; stroke-width: 1.9; }
 

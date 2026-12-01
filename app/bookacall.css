@@ -131,9 +131,10 @@
 .dh-book .bk-reassure {
   list-style: none; margin: 18px 0 0; padding: 16px 0 0;
   border-top: 1px solid var(--border-strong);
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 32px;
 }
 .dh-book .bk-reassure li {
+  flex: 0 1 300px;
   display: flex; gap: 9px; font-size: 13px; line-height: 1.55; color: var(--ink-soft);
 }
 .dh-book .bk-reassure b { color: var(--ink); font-weight: 700; }
@@ -309,7 +310,8 @@
 .dh-book .bk-help a:hover { border-bottom: 1px solid var(--brand-text, var(--brand-deep)); }
 
 @media (max-width: 780px) {
-  .dh-book .bk-reassure { grid-template-columns: 1fr; gap: 12px; }
+  .dh-book .bk-reassure { flex-direction: column; align-items: center; gap: 12px; }
+  .dh-book .bk-reassure li { flex: none; width: min(100%, 340px); }
   .dh-book .bk-value { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {

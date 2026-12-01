@@ -8,37 +8,33 @@ import { StarIcon } from './icons';
  *
  * Two forms, as the copy separates them:
  *  · the exhibits: two rails, row 1 left to right, row 2 right to left
- *    (the copy's own instruction), mixing before/afters, reports and the
- *    two testimonial videos.
+ *    (the copy's own instruction). All seven before/afters run in both rails
+ *    (different orders) so each row is wide enough to loop seamlessly; the
+ *    three before/after report composites sit between them (1 in row 1, 2 in
+ *    row 2, as the copy places reports) and open full size on click. No
+ *    testimonial videos were supplied.
  *  · the two named case files: case cards, STATIC, side by side. Each
  *    figure strip is §4 magnitude, so it renders as a small ledger with the
  *    result lit. Static on purpose: two cards do not need a marquee, and it
  *    breaks the run of moving rows between the rails and the wall below.
- *
- * TO FILL: give each exhibit its `src` (or `vimeoId` + `poster`) and its
- * real pixel `w`/`h`. Encode images ~2x the drawn height (300px desktop →
- * ~600px tall WebP). Bump ASSET_V in the same pass.
  */
-const BA = { kind: 'before-after', w: 1080, h: 1080 } as const;
-const REPORT = { kind: 'report', w: 1000, h: 1414 } as const;
-const VIDEO = { kind: 'video', w: 1920, h: 1080 } as const;
+const ba = (n: number, w: number): Exhibit => ({
+  kind: 'before-after',
+  w,
+  h: 600,
+  src: `/before-after/ba-0${n}.webp`,
+  label: `Client before and after ${n}`,
+});
+const B = [ba(1, 692), ba(2, 799), ba(3, 900), ba(4, 628), ba(5, 601), ba(6, 463), ba(7, 450)];
 
-const ROW_A: Exhibit[] = [
-  { ...BA, w: 692, h: 600, src: '/before-after/ba-01.webp', label: 'Client before and after 1' },
-  { ...VIDEO, label: 'Testimonial 1' },
-  { ...BA, w: 799, h: 600, src: '/before-after/ba-02.webp', label: 'Client before and after 2' },
-  { ...VIDEO, label: 'Testimonial 2' },
-  { ...BA, w: 900, h: 600, src: '/before-after/ba-03.webp', label: 'Client before and after 3' },
-  { ...REPORT, label: 'Report 1' },
-];
-const ROW_B: Exhibit[] = [
-  { ...BA, w: 628, h: 600, src: '/before-after/ba-04.webp', label: 'Client before and after 4' },
-  { ...REPORT, label: 'Report 2' },
-  { ...BA, w: 601, h: 600, src: '/before-after/ba-05.webp', label: 'Client before and after 5' },
-  { ...REPORT, label: 'Report 3' },
-  { ...BA, w: 463, h: 600, src: '/before-after/ba-06.webp', label: 'Client before and after 6' },
-  { ...BA, w: 450, h: 600, src: '/before-after/ba-07.webp', label: 'Client before and after 7' },
-];
+const R = {
+  rupesh: { kind: 'report', w: 1908, h: 746, src: '/client-reports/report-rupesh.webp', label: 'Rupesh: MRI liver fat report, before and after' },
+  parul: { kind: 'report', w: 1908, h: 622, src: '/client-reports/report-parul.webp', label: 'Parul: liver ultrasound report, before and after' },
+  chandni: { kind: 'report', w: 1908, h: 713, src: '/client-reports/report-chandni.webp', label: 'Chandni: HbA1c blood report, before and after' },
+} satisfies Record<string, Exhibit>;
+
+const ROW_A: Exhibit[] = [B[0], B[1], R.rupesh, B[2], B[3], B[4], B[5], B[6]];
+const ROW_B: Exhibit[] = [B[3], R.parul, B[5], B[0], R.chandni, B[6], B[2], B[4], B[1]];
 
 type Cell = { k: string; v?: string; from?: string; to?: string; outcome?: boolean };
 type Case = { name: string; meta: string; story: string; cells: Cell[] };
