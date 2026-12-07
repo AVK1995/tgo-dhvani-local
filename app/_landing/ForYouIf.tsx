@@ -18,7 +18,7 @@ const ITEMS = [
     body: 'yet your reports still show fatty liver.',
   },
   {
-    head: 'Despite being on medication, your reports are still not normal',
+    head: 'Despite being on medication for high cholesterol or BP or diabetes, your reports are still not normal',
     body: 'and you’re being asked to increase the dose further.',
   },
   {

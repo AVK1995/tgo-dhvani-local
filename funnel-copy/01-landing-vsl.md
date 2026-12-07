@@ -46,7 +46,7 @@ This Is For You if:
 ✔️ Your ultrasound or FibroScan has already shown Grade 1, Grade 2 or Grade 3 fatty liver, and you don’t want to wait until the next report gets worse before doing something about it.
 
 ✔️ You’re underweight or otherwise feel fit, eat well and exercise regularly, yet your reports still show fatty liver.
-✔️ Despite being on medication, your reports are still not normal and you’re being asked to increase the dose further.
+✔️ Despite being on medication for high cholesterol or BP or diabetes, your reports are still not normal and you’re being asked to increase the dose further.
 ✔️ You’re constantly bloated, acidic, constipated or uncomfortable after certain foods, and you’ve been treating it like a separate gut issue instead of asking whether your liver and digestion are part of the same problem.
 
 ✔️ You’ve been told to lose weight, avoid oily food and exercise more. You’ve tried some or all of it, but no one has really explained why the fat is accumulating in your liver in the first place.
