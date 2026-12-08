@@ -23,6 +23,9 @@ export async function sendGa4Purchase(params: {
   currency: string;
   itemId: string;
   itemName: string;
+  /** Line items when the order holds more than one product (the order bump).
+   *  Omitted: one item priced at the whole value. */
+  items?: { itemId: string; itemName: string; price: number }[];
 }): Promise<{ ok: boolean; status: number }> {
   const measurementId = process.env.NEXT_PUBLIC_GA4_ID ?? '';
   const apiSecret = process.env.GA4_API_SECRET ?? '';
@@ -41,14 +44,16 @@ export async function sendGa4Purchase(params: {
           transaction_id: params.transactionId,
           value: params.valueRupees,
           currency: params.currency,
-          items: [
-            {
-              item_id: params.itemId,
-              item_name: params.itemName,
-              price: params.valueRupees,
-              quantity: 1,
-            },
-          ],
+          items: (
+            params.items ?? [
+              { itemId: params.itemId, itemName: params.itemName, price: params.valueRupees },
+            ]
+          ).map((it) => ({
+            item_id: it.itemId,
+            item_name: it.itemName,
+            price: it.price,
+            quantity: 1,
+          })),
         },
       },
     ],

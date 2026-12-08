@@ -32,11 +32,31 @@ export const START_COVERS: string[] = [
 export const START_SCOPE =
   'The ₹97 is a one-time booking fee that secures your initial consultation. Because it reserves your consultation slot, it is non-refundable. It is separate from any programme you may choose to enrol into after your consultation.';
 
+/* ── THE ORDER BUMP ─────────────────────────────────────────────────────
+   Four PDF guides offered as a one-time add-on on the checkout. Priced by
+   NEXT_PUBLIC_BUMP_FEE (lib/site.ts); unset or 0 hides it entirely. */
+export const BUMP_FLAG = 'Recommended';
+export const BUMP_KICKER = 'One-time add-on';
+export const BUMP_LEDE = '4 ready-to-use guides for your liver & gut health.';
+/** Short name for the summary line, the docked toggle and fulfilment. */
+export const BUMP_TITLE = '4 Liver Health Guides';
+export const BUMP_ITEMS: { title: string; sub: string }[] = [
+  { title: 'Liver-Friendly Grocery Guide', sub: 'What to buy, swap & skip on every shop' },
+  { title: '5 Potent Remedies to Heal Your Gut Lining', sub: 'Simple remedies with everyday ingredients' },
+  { title: '7-Day Liver Detox Protocol', sub: 'A clear day-by-day plan for one week' },
+  { title: 'Understanding Your Liver Reports', sub: 'What the numbers on your reports mean' },
+];
+/** Added under START_SCOPE while the bump is in the order. */
+export const BUMP_SCOPE =
+  'The 4 Liver Health Guides are a separate one-time purchase of digital PDF guides, added to this payment.';
+
 /* Neutral labels for Razorpay's sheet, the GA4 item and Pabbly. They never reach
    Meta, and are kept apart from START_TITLE so a condition word cannot leak into
    a tracked payload when that is edited. */
 export const PRODUCT_LABEL = 'Personalised Plan Booking';
 export const GA4_ITEM_ID = 'dhvani-start';
+export const BUMP_PRODUCT_LABEL = 'Health Guides Bundle';
+export const BUMP_ITEM_ID = 'dhvani-guides';
 
 /* ── Verbatim from funnel-copy/01-landing-vsl.md ─────────────────────────── */
 

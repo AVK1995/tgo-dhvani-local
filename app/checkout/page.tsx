@@ -15,9 +15,22 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { feeLabel } from '@/lib/site';
+import { bumpEnabled, bumpLabel, feeLabel, totalLabel } from '@/lib/site';
 import { LEGAL } from '@/lib/legal';
-import { GUARANTEE_NAME, OFFER_PENDING, START_COVERS, START_SCOPE, START_TITLE, START_WITH } from '@/lib/offer';
+import {
+  BUMP_FLAG,
+  BUMP_ITEMS,
+  BUMP_KICKER,
+  BUMP_LEDE,
+  BUMP_SCOPE,
+  BUMP_TITLE,
+  GUARANTEE_NAME,
+  OFFER_PENDING,
+  START_COVERS,
+  START_SCOPE,
+  START_TITLE,
+  START_WITH,
+} from '@/lib/offer';
 import { collectSignals } from '@/lib/client-signals';
 import { trackAddToCart, trackBeginCheckout, trackInitiateCheckout } from '@/lib/track';
 import { asset } from '@/app/_landing/asset-version';
@@ -31,6 +44,7 @@ import {
   CheckIcon,
   LockIcon,
   ShieldCheckIcon,
+  StarIcon,
 } from '@/components/shared/icons';
 
 declare global {
@@ -119,6 +133,11 @@ export default function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState('');
   const [ack, setAck] = useState(false);
+  /* The order bump. Off by default: an add-on the buyer did not choose is a
+     chargeback waiting to happen. Only this flag travels to the server, which
+     prices the order itself. */
+  const [bump, setBump] = useState(false);
+  const total = totalLabel(bump);
 
   /* The only Meta event a direct arrival gets. Ref-guarded against StrictMode. */
   const arrived = useRef(false);
@@ -161,7 +180,7 @@ export default function CheckoutPage() {
       city: f.city.trim(),
       country: f.country,
       occupation: f.occupation,
-    });
+    }, bump);
 
     try {
       const sdk = await loadRazorpay();
@@ -179,6 +198,8 @@ export default function CheckoutPage() {
           country: f.country,
           occupation: f.occupation,
           dialCode: dial,
+          /* A flag, never a price: create-order works out the amount. */
+          bump,
           ...collectSignals(),
         }),
       });
@@ -211,7 +232,10 @@ export default function CheckoutPage() {
         theme: { color: readToken('--brand', '#8FC641') },
         modal: { ondismiss: () => setBusy(false) },
         handler: (r: { razorpay_payment_id: string }) => {
-          window.location.href = `/book-a-call?p=${encodeURIComponent(r.razorpay_payment_id)}`;
+          /* `b=1` lets the browser-side GA4 purchase report the bumped total. */
+          window.location.href = `/book-a-call?p=${encodeURIComponent(r.razorpay_payment_id)}${
+            order.bump ? '&b=1' : ''
+          }`;
         },
       });
       rzp.open();
@@ -386,6 +410,11 @@ export default function CheckoutPage() {
                 </label>
               </div>
 
+              {/* THE ORDER BUMP: after the last field, before the
+                  acknowledgement, the last thing read before paying. Not
+                  rendered at all when NEXT_PUBLIC_BUMP_FEE is unset or 0. */}
+              {bumpEnabled && <OrderBump on={bump} onChange={setBump} disabled={busy} />}
+
               <label className="pay-ack">
                 <input
                   type="checkbox"
@@ -413,7 +442,7 @@ export default function CheckoutPage() {
               {failed && <p className="pay-error">{failed}</p>}
 
               <button type="submit" className="pay-cta" disabled={busy}>
-                <span>{busy ? 'Taking you to payment' : `Pay ${feeLabel} & Continue`}</span>
+                <span>{busy ? 'Taking you to payment' : `Pay ${total} & Continue`}</span>
                 <span className="arrow" aria-hidden>
                   <ArrowRightIcon size={13} />
                 </span>
@@ -449,17 +478,35 @@ export default function CheckoutPage() {
             </form>
 
             <div className="pay-sum-col">
-              <OrderSummary />
+              <OrderSummary bump={bump} onRemoveBump={() => setBump(false)} />
             </div>
           </div>
         </div>
       </section>
 
       <div className="pay-stuck" aria-hidden={busy ? true : undefined}>
+        {/* THE BUMP, IN THE BAR. On a phone the bump card is one screen among
+            many, and this bar is always in view, so the choice lives here too.
+            Same state as the card: ticking either ticks both. */}
+        {bumpEnabled && (
+          <label className={bump ? 'pay-stuck-bump on' : 'pay-stuck-bump'}>
+            <input
+              type="checkbox"
+              checked={bump}
+              onChange={(e) => setBump(e.target.checked)}
+              disabled={busy}
+            />
+            <span className="pay-stuck-bump-text">
+              <b>{bump ? `${BUMP_TITLE} added` : `Add ${BUMP_TITLE}`}</b> &middot; +{bumpLabel}
+            </span>
+          </label>
+        )}
         <div className="pay-stuck-inner">
           <span className="pay-stuck-fig">
             <span className="pay-stuck-cap">Total due today</span>
-            <strong>{feeLabel}</strong>
+            <strong key={total} className="pay-stuck-total">
+              {total}
+            </strong>
           </span>
           <button type="submit" form="pay-form" className="pay-stuck-go" disabled={busy}>
             <span>{busy ? 'Taking you to payment' : 'Pay & book'}</span>
@@ -486,7 +533,7 @@ function readToken(name: string, fallback: string): string {
   }
 }
 
-function OrderSummary() {
+function OrderSummary({ bump, onRemoveBump }: { bump: boolean; onRemoveBump: () => void }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -524,6 +571,27 @@ function OrderSummary() {
         <span className="sum-lead-price">{feeLabel}</span>
       </div>
 
+      {/* The bump's own line, only while it is on, with a way to take it back
+          off from here: on a phone the bump card may be far above by now. */}
+      {bump && (
+        <div className="sum-lead sum-bump">
+          <span className="sum-lead-chip sum-bump-chip" aria-hidden>
+            <span className="sum-bump-n">4</span>
+            <span className="sum-bump-pdf">PDF</span>
+          </span>
+          <span className="sum-lead-body">
+            <b>{BUMP_TITLE}</b>
+            <span>
+              {BUMP_KICKER} &middot;{' '}
+              <button type="button" className="sum-bump-remove" onClick={onRemoveBump}>
+                Remove
+              </button>
+            </span>
+          </span>
+          <span className="sum-lead-price">{bumpLabel}</span>
+        </div>
+      )}
+
       <div id="sum-details" className={open ? 'sum-details open' : 'sum-details'}>
         <p className="sum-sub">WHAT IS INCLUDED</p>
         {START_COVERS.length > 0 ? (
@@ -546,7 +614,9 @@ function OrderSummary() {
 
       <div className="sum-total">
         <span className="sum-total-label">Total</span>
-        <span className="sum-total-fig">{feeLabel}</span>
+        <span key={totalLabel(bump)} className="sum-total-fig">
+          {totalLabel(bump)}
+        </span>
       </div>
 
       <div className="sum-method">
@@ -560,8 +630,77 @@ function OrderSummary() {
       <div className="sum-scope">
         <b>What this {feeLabel} covers</b>
         <p>{START_SCOPE}</p>
+        {bump && <p>{BUMP_SCOPE}</p>}
       </div>
     </div>
+  );
+}
+
+/**
+ * THE ORDER BUMP CARD.
+ *
+ * One <label> around one real checkbox, so the whole card is the tap target
+ * and keyboard, screen readers and form semantics come for free. Every child
+ * is a <span> because a label may only hold phrasing content; the list is
+ * announced through role="list".
+ *
+ * The bottom strip is the visible "button": it restates the price and flips
+ * to an "added" state, so the buyer always sees which way the order stands.
+ */
+function OrderBump({
+  on,
+  onChange,
+  disabled,
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label className={on ? 'pay-bump on' : 'pay-bump'}>
+      <input
+        type="checkbox"
+        className="bump-input"
+        checked={on}
+        onChange={(e) => onChange(e.target.checked)}
+        disabled={disabled}
+        aria-describedby="bump-lede"
+      />
+
+      <span className="bump-flag">
+        <StarIcon size={11} />
+        {BUMP_FLAG}
+      </span>
+
+      <span className="bump-head">
+        <span className="bump-kicker">{BUMP_KICKER}</span>
+        <span className="bump-price">+ {bumpLabel}</span>
+      </span>
+      <span id="bump-lede" className="bump-lede">
+        {BUMP_LEDE}
+      </span>
+
+      <span className="bump-list" role="list">
+        {BUMP_ITEMS.map((it) => (
+          <span className="bump-item" role="listitem" key={it.title}>
+            <span className="ck" aria-hidden>
+              <CheckIcon size={10} />
+            </span>
+            <span>
+              <b>{it.title}</b>
+              <span>{it.sub}</span>
+            </span>
+          </span>
+        ))}
+      </span>
+
+      <span className="bump-go" aria-hidden>
+        <span className="bump-box" />
+        <span className="bump-go-label">
+          {on ? `Added to your order · ${bumpLabel}` : `Tap to add for ${bumpLabel} more`}
+        </span>
+      </span>
+    </label>
   );
 }
 

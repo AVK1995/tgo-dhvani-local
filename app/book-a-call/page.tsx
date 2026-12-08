@@ -57,12 +57,16 @@ export default function BookACallPage() {
 }
 
 function BookACall() {
-  const paymentId = useSearchParams().get('p') ?? '';
+  const params = useSearchParams();
+  const paymentId = params.get('p') ?? '';
+  /* Set by the checkout when the order bump was in the paid order, so this
+     browser-side GA4 purchase reports the same total as the webhook's. */
+  const withBump = params.get('b') === '1';
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
   useEffect(() => {
-    if (paymentId) trackPurchase(paymentId);
-  }, [paymentId]);
+    if (paymentId) trackPurchase(paymentId, withBump);
+  }, [paymentId, withBump]);
 
   /* A UPI buyer can come back hours later straight onto this page. */
   const arrived = useRef(false);
