@@ -69,7 +69,12 @@ export async function POST(req: Request) {
       ? new Date(capturedAt * 1000).toISOString()
       : new Date().toISOString();
 
-  const valueRupees = amountRupees || CHECKOUT_CONFIG.amountRupees;
+  /* Whether this buyer also took the order bump, written on the order by
+     create-order. Razorpay's amount already includes it; the flag is what
+     lets revenue be split and fulfilment know the four guides are owed. */
+  const bump = String(notes.bump ?? '') === 'yes';
+  const valueRupees =
+    amountRupees || CHECKOUT_CONFIG.amountRupees + (bump ? CHECKOUT_CONFIG.bumpRupees : 0);
 
   /* The only route back to the buyer's IP, device and campaign: this request
      came from Razorpay, so its own headers describe Razorpay. */
@@ -103,6 +108,22 @@ export async function POST(req: Request) {
         currency: CHECKOUT_CONFIG.currency,
         itemId: CHECKOUT_CONFIG.itemId,
         itemName: CHECKOUT_CONFIG.contentName,
+        /* Two line items when the bump was taken, so GA4 reports the bump's
+           take-rate rather than one blended price. */
+        ...(bump && {
+          items: [
+            {
+              itemId: CHECKOUT_CONFIG.itemId,
+              itemName: CHECKOUT_CONFIG.contentName,
+              price: Math.max(0, valueRupees - CHECKOUT_CONFIG.bumpRupees),
+            },
+            {
+              itemId: CHECKOUT_CONFIG.bumpItemId,
+              itemName: CHECKOUT_CONFIG.bumpName,
+              price: CHECKOUT_CONFIG.bumpRupees,
+            },
+          ],
+        }),
       })
     : { ok: false, status: 0 };
 
@@ -141,6 +162,8 @@ export async function POST(req: Request) {
         currency: CHECKOUT_CONFIG.currency,
         product: CHECKOUT_CONFIG.contentName,
         occupation: ctx.occupation,
+        orderBump: bump,
+        orderBumpProduct: bump ? CHECKOUT_CONFIG.bumpName : '',
       })
     : { ok: false, status: 0 };
 
@@ -185,7 +208,7 @@ export async function POST(req: Request) {
   });
 
   console.log(
-    `[rzp-webhook] ${paymentId} Purchase capi=${result.ok} ga4=${ga4.ok} pabbly=${pabbly.ok}`,
+    `[rzp-webhook] ${paymentId} Purchase bump=${bump} capi=${result.ok} ga4=${ga4.ok} pabbly=${pabbly.ok}`,
   );
   return NextResponse.json({
     ok: true,

@@ -8,6 +8,7 @@ import {
   readAttrCookie,
 } from '@/lib/attribution-edge';
 import { CHECKOUT_CONFIG, isTestMode } from '@/lib/checkout-config';
+import { bumpEnabled } from '@/lib/site';
 import {
   readClientIp,
   readClientUserAgent,
@@ -55,6 +56,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, reason: 'missing-fields' }, { status: 400 });
   }
 
+  /* THE ORDER BUMP. The browser sends only whether it was ticked; the amount
+     is worked out here, and a flag sent while the bump is switched off is
+     ignored. */
+  const bump = body.bump === true && bumpEnabled;
+  const amountPaise = CHECKOUT_CONFIG.amountPaise + (bump ? CHECKOUT_CONFIG.bumpPaise : 0);
+
   const utm = (body.utm ?? {}) as Record<string, string | undefined>;
 
   const leadId = crypto.randomUUID();
@@ -75,10 +82,14 @@ export async function POST(req: Request) {
   const utmOf = (bodyVal: unknown, edgeVal: unknown, max: number) =>
     truncate(bodyVal, max) || truncate(edgeVal, max);
 
-  /* Fourteen of the fifteen allowed. No phone, timestamp or amount: Razorpay
-     returns those on the webhook payload, so they never have to travel. */
+  /* FIFTEEN of the fifteen allowed: the last spare went to `bump`. No phone,
+     timestamp or amount: Razorpay returns those on the webhook payload, so
+     they never have to travel. */
   const notes: Record<string, string> = {
     kind: CHECKOUT_CONFIG.orderKind,
+    /* Read by the webhook to split revenue and tell fulfilment the buyer is
+       owed the four guides. */
+    bump: bump ? 'yes' : 'no',
     lead_id: leadId,
     /* Readable in the Razorpay dashboard, for refunds. */
     name: truncate(`${firstName} ${lastName}`.trim()),
@@ -135,7 +146,7 @@ export async function POST(req: Request) {
         authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`,
       },
       body: JSON.stringify({
-        amount: CHECKOUT_CONFIG.amountPaise,
+        amount: amountPaise,
         currency: CHECKOUT_CONFIG.currency,
         receipt: `dh_${Date.now()}`,
         notes,
@@ -169,6 +180,7 @@ export async function POST(req: Request) {
       leadId,
       isTest: isTestMode(),
       orderId: order.id,
+      bump,
       amount: order.amount,
       currency: order.currency,
       keyId, // publishable by design: the browser needs it to open the sheet

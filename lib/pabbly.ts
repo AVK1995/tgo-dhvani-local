@@ -50,6 +50,10 @@ export type PabblyPurchase = {
   currency: string;
   product: string;
   occupation: string;
+  /** True when the buyer also took the checkout's order bump. */
+  orderBump: boolean;
+  /** The bump's name when taken, empty otherwise. */
+  orderBumpProduct: string;
 };
 
 /* Every key on every call, empty where unknown: Pabbly builds its field mapper
@@ -115,6 +119,11 @@ export async function sendPabblyPurchase(
         currency: s(p.currency),
         product: s(p.product),
         occupation: s(p.occupation),
+        /* THE ORDER BUMP. A real boolean for the same reason as is_test: a
+           workflow branches on it to deliver the four guides. `amount`
+           already includes the bump. */
+        order_bump: Boolean(p.orderBump),
+        order_bump_product: s(p.orderBumpProduct),
       }),
     });
     return { ok: res.ok, status: res.status };

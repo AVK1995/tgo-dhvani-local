@@ -1,5 +1,5 @@
-import { site, feePaise } from '@/lib/site';
-import { GA4_ITEM_ID, PRODUCT_LABEL } from '@/lib/offer';
+import { site, feePaise, bumpPaise } from '@/lib/site';
+import { BUMP_ITEM_ID, BUMP_PRODUCT_LABEL, GA4_ITEM_ID, PRODUCT_LABEL } from '@/lib/offer';
 
 /**
  * Every server-side constant the payment and tracking routes need.
@@ -20,6 +20,11 @@ export const CHECKOUT_CONFIG = {
   currency: 'INR',
   contentName: PRODUCT_LABEL,
   itemId: GA4_ITEM_ID,
+  /* The order bump. Priced here, on the server, never by the browser. */
+  bumpRupees: site.bumpInr,
+  bumpPaise,
+  bumpName: BUMP_PRODUCT_LABEL,
+  bumpItemId: BUMP_ITEM_ID,
   /* Written onto every order and checked by the webhook. Razorpay sends every
      payment on the account to every registered URL. */
   orderKind: 'dhvani_start',

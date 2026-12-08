@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { CHECKOUT_CONFIG, capiReady, siteUrlReady } from '@/lib/checkout-config';
+import { bumpEnabled } from '@/lib/site';
 import {
   sendCapiEvent,
   sha256Hex,
@@ -96,7 +97,14 @@ export async function POST(req: Request) {
       clientIp: readClientIp(req) || undefined,
       clientUserAgent: readClientUserAgent(req) || undefined,
     },
-    valueRupees: ZERO_VALUE.includes(eventName) ? 0 : CHECKOUT_CONFIG.amountRupees,
+    /* The cart's value. `bump` is only a flag from the browser; the price is
+       the server's, and only InitiateCheckout (sent after the choice) uses it. */
+    valueRupees: ZERO_VALUE.includes(eventName)
+      ? 0
+      : CHECKOUT_CONFIG.amountRupees +
+        (eventName === 'InitiateCheckout' && body.bump === true && bumpEnabled
+          ? CHECKOUT_CONFIG.bumpRupees
+          : 0),
     currency: CHECKOUT_CONFIG.currency,
     occupation,
     testEventCode: CHECKOUT_CONFIG.meta.testEventCode || undefined,

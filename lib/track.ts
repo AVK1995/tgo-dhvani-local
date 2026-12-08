@@ -1,7 +1,7 @@
 'use client';
 
-import { site } from '@/lib/site';
-import { GA4_ITEM_ID, PRODUCT_LABEL } from '@/lib/offer';
+import { bumpEnabled, site, totalInr } from '@/lib/site';
+import { BUMP_ITEM_ID, BUMP_PRODUCT_LABEL, GA4_ITEM_ID, PRODUCT_LABEL } from '@/lib/offer';
 import { collectSignals } from '@/lib/client-signals';
 import type { SendableEvent } from '@/lib/meta-capi';
 import {
@@ -32,6 +32,18 @@ const ITEM: Ga4Item = {
 };
 const money = { value: VALUE, currency: 'INR', items: [ITEM] };
 
+/* The order bump as its own GA4 line, so its take-rate can be read. */
+const BUMP_ITEM: Ga4Item = {
+  item_id: BUMP_ITEM_ID,
+  item_name: BUMP_PRODUCT_LABEL,
+  price: site.bumpInr,
+  quantity: 1,
+};
+const moneyWith = (bump: boolean) =>
+  bump && bumpEnabled
+    ? { value: totalInr(true), currency: 'INR', items: [ITEM, BUMP_ITEM] }
+    : money;
+
 type Person = {
   email?: string;
   phone?: string;
@@ -41,6 +53,7 @@ type Person = {
   country?: string;
   occupation?: string;
   paymentId?: string;
+  bump?: boolean;
 };
 
 /** Fire-and-forget, keepalive so it survives the navigation a click causes. */
@@ -81,18 +94,20 @@ export function trackBeginCheckout() {
  * the qualifying answer only: Meta dedupes on name + id and the route derives
  * a different id per name.
  */
-export function trackInitiateCheckout(person: Person) {
-  capi('InitiateCheckout', person);
+export function trackInitiateCheckout(person: Person, bump = false) {
+  /* `bump` is a flag only: the route prices it. */
+  capi('InitiateCheckout', { ...person, bump });
   if (person.occupation === 'working_professional') {
     capi('QualifiedLead', person);
   }
-  ga4AddPaymentInfo({ value: VALUE, currency: 'INR' });
+  const m = moneyWith(bump);
+  ga4AddPaymentInfo({ value: m.value, currency: 'INR', items: m.items });
 }
 
 /** GA4 only. Meta's Purchase comes from the webhook. */
-export function trackPurchase(transactionId: string) {
+export function trackPurchase(transactionId: string, withBump = false) {
   once(`purchase_${transactionId}`, () => {
-    ga4Purchase({ transactionId, ...money });
+    ga4Purchase({ transactionId, ...moneyWith(withBump) });
   });
 }
 
