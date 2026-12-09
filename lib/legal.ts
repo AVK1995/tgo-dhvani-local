@@ -18,9 +18,9 @@ export const LEGAL = {
   structure: '',
   address: '2A, Krishna Niwas Building, Chandawarkar Road, Opposite Napoo Hall, Matunga (E), Mumbai 400019',
   /** As it should be read, e.g. '98XXX XXXXX'. */
-  phone: '+91 97693 67272',
+  phone: '+91 83299 81385',
   /** Digits with the country code, e.g. '+9198XXXXXXXX'. Empty disables tel: and wa.me links. */
-  phoneHref: '+919769367272',
+  phoneHref: '+918329981385',
   /** Refund and data requests land here. Empty disables mailto: links. */
   email: 'fimscliniq@gmail.com',
   /** As supplied by the client: the state. Read as "the courts in …". */

@@ -18,30 +18,27 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { bumpEnabled, bumpLabel, feeLabel, totalLabel } from '@/lib/site';
 import { LEGAL } from '@/lib/legal';
 import {
+  BUMP_COVER,
   BUMP_FLAG,
   BUMP_ITEMS,
   BUMP_KICKER,
   BUMP_LEDE,
-  BUMP_SCOPE,
   BUMP_TITLE,
+  EXPERT,
   GUARANTEE_NAME,
   OFFER_PENDING,
-  START_COVERS,
-  START_SCOPE,
+  START_INCLUDED,
   START_TITLE,
-  START_WITH,
 } from '@/lib/offer';
 import { collectSignals } from '@/lib/client-signals';
 import { trackAddToCart, trackBeginCheckout, trackInitiateCheckout } from '@/lib/track';
 import { asset } from '@/app/_landing/asset-version';
 import { SiteFooter } from '@/components/shared/SiteFooter';
 import { PaymentLogos } from '@/components/shared/PaymentLogos';
+import { ThemedSelect } from './ThemedSelect';
 import {
-  AlertIcon,
   ArrowRightIcon,
   CaretDownIcon,
-  CardIcon,
-  CheckIcon,
   LockIcon,
   ShieldCheckIcon,
   StarIcon,
@@ -52,8 +49,6 @@ declare global {
     Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
   }
 }
-
-const PHOTO_SRC = '/dhvani-shah.webp';
 
 /** ⚠️ No square logo supplied. Razorpay renders `image` in its own iframe, so
  *  it must be an absolute url: `${window.location.origin}${asset(SQUARE_LOGO)}`. */
@@ -165,11 +160,76 @@ export default function CheckoutPage() {
   const dial = COUNTRIES.find((c) => c.iso === f.country)?.dial ?? '+91';
   const e164 = `${dial}${f.phone}`.replace(/\D/g, '');
 
+  /* A pay click with something missing. The docked bar's button sits far
+     from the form, so an error line at the form's foot is never seen: take
+     the buyer to the first missing field, focus it, and pulse every missing
+     one. Runs after React paints the aria-invalid flags set by `touched`. */
+  const formRef = useRef<HTMLFormElement>(null);
+  const [nudge, setNudge] = useState(0);
+
+  /* Ticked (or unticked) from the docked bar: bring the bump card into view
+     and flash it, so the buyer sees what they just added or removed. The
+     card is found in the form rather than passed a ref, to keep OrderBump
+     self-contained. Re-adding the class restarts the flash. */
+  const showBumpCard = () => {
+    /* After React has re-rendered the card's on/off class, which would
+       otherwise wipe the flash class added here. */
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const card = formRef.current?.querySelector<HTMLElement>('.pay-bump');
+        if (!card) return;
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.remove('pay-bump-flash');
+        void card.offsetWidth;
+        card.classList.add('pay-bump-flash');
+      }),
+    );
+  };
+
+  /* THE SUMMARY COLUMN'S STICKY OFFSET (desktop). Taller than the screen
+     (the bump adds ~200px), a column pinned at top:26px never shows its own
+     total. So the offset becomes viewport - column - 26: the column scrolls
+     with the page until its bottom is in view, then pins there. Recomputed
+     whenever the column or the window changes size. */
+  const sumRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const col = sumRef.current;
+    if (!col) return;
+    const fit = () => {
+      const gap = 26;
+      const top = Math.min(gap, window.innerHeight - col.offsetHeight - gap);
+      col.style.setProperty('--sum-top', `${top}px`);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(col);
+    window.addEventListener('resize', fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, []);
+  const showMissing = () => {
+    setNudge((n) => n + 1);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        if (!first) return;
+        first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        first.focus({ preventScroll: true });
+      }),
+    );
+  };
+
   const startPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(true);
     setFailed('');
-    if (!valid || !ack || busy) return;
+    if (busy) return;
+    if (!valid || !ack) {
+      showMissing();
+      return;
+    }
     setBusy(true);
 
     trackInitiateCheckout({
@@ -303,23 +363,17 @@ export default function CheckoutPage() {
 
           <div className="pay-grid">
             {/* id is load-bearing: the mobile docked bar submits this form by `form="pay-form"`. */}
-            <form id="pay-form" className="pay-card" onSubmit={startPayment} noValidate>
+            <form
+              id="pay-form"
+              ref={formRef}
+              /* Re-keyed class restarts the pulse on every missing-field click. */
+              className={nudge ? `pay-card pay-nudge pay-nudge-${nudge % 2}` : 'pay-card'}
+              onSubmit={startPayment}
+              noValidate
+            >
               <p className="pay-eyebrow">YOUR DETAILS</p>
               <h2>Where should we reach you?</h2>
               <p className="pay-hint">We use these to arrange your call and send your receipt.</p>
-
-              <div className="pay-note" role="note">
-                <span className="pay-note-chip" aria-hidden>
-                  <AlertIcon size={13} />
-                </span>
-                <p>
-                  <strong>Important: please don&rsquo;t close this page after paying.</strong> The
-                  moment your payment succeeds, please wait up to <strong>10 seconds</strong>{' '}
-                  without closing or refreshing this tab. You&rsquo;ll then be taken automatically
-                  to the calendar to <strong>pick your preferred date and time</strong>.{' '}
-                  <strong>Leaving early may stop your booking from being completed.</strong>
-                </p>
-              </div>
 
               <div className="pay-fields">
                 <div className="pay-two">
@@ -364,22 +418,22 @@ export default function CheckoutPage() {
                   bad={touched && !v.city}
                 />
 
-                <label>
-                  <span className="f-label">WhatsApp number</span>
+                {/* <div>, not <label>: a label forwards every click inside it to
+                    the dropdown's button, which would re-open the list on pick. */}
+                <div className="pay-field">
+                  <label className="f-label" htmlFor="pay-phone-input" id="pay-phone-label">
+                    WhatsApp number
+                  </label>
                   <div className="pay-phone">
-                    <select
-                      autoComplete="tel-country-code"
-                      aria-label="Country dialling code"
+                    <ThemedSelect
+                      className="tsel-dial"
+                      ariaLabel="Country dialling code"
                       value={f.country}
-                      onChange={(e) => setF((s) => ({ ...s, country: e.target.value }))}
-                    >
-                      {COUNTRIES.map((c) => (
-                        <option key={c.iso} value={c.iso}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(x) => setF((s) => ({ ...s, country: x }))}
+                      options={COUNTRIES.map((c) => ({ value: c.iso, label: c.label }))}
+                    />
                     <input
+                      id="pay-phone-input"
                       type="tel"
                       inputMode="numeric"
                       autoComplete="tel-national"
@@ -390,24 +444,22 @@ export default function CheckoutPage() {
                     />
                   </div>
                   <span className="f-note">We will contact you on this number.</span>
-                </label>
+                </div>
 
-                <label>
-                  <span className="f-label">You are currently</span>
-                  <select
+                <div className="pay-field">
+                  <span className="f-label" id="pay-occ-label">
+                    You are currently
+                  </span>
+                  <ThemedSelect
+                    labelledBy="pay-occ-label"
+                    placeholder="Please choose"
                     value={f.occupation}
-                    onChange={(e) => setF((s) => ({ ...s, occupation: e.target.value }))}
-                    aria-invalid={(touched && !v.occupation) || undefined}
-                  >
-                    <option value="">Please choose</option>
-                    {OCCUPATIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(x) => setF((s) => ({ ...s, occupation: x }))}
+                    options={OCCUPATIONS.map((o) => ({ value: o.value, label: o.label }))}
+                    invalid={touched && !v.occupation}
+                  />
                   <span className="f-note">So your plan is built around the hours you actually have.</span>
-                </label>
+                </div>
               </div>
 
               {/* THE ORDER BUMP: after the last field, before the
@@ -477,7 +529,7 @@ export default function CheckoutPage() {
               </div>
             </form>
 
-            <div className="pay-sum-col">
+            <div className="pay-sum-col" ref={sumRef}>
               <OrderSummary bump={bump} onRemoveBump={() => setBump(false)} />
             </div>
           </div>
@@ -493,7 +545,10 @@ export default function CheckoutPage() {
             <input
               type="checkbox"
               checked={bump}
-              onChange={(e) => setBump(e.target.checked)}
+              onChange={(e) => {
+                setBump(e.target.checked);
+                showBumpCard();
+              }}
               disabled={busy}
             />
             <span className="pay-stuck-bump-text">
@@ -533,104 +588,121 @@ function readToken(name: string, fallback: string): string {
   }
 }
 
+/**
+ * THE SUMMARY COLUMN: three stacked cards.
+ *   1. who the consultation is with (always visible)
+ *   2. what the fee includes (accordion below 1000px, open above it)
+ *   3. the total, with the bump's line while it is on (desktop only: on a
+ *      phone the docked bar carries the total and the bump toggle)
+ */
 function OrderSummary({ bump, onRemoveBump }: { bump: boolean; onRemoveBump: () => void }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="sum">
-      <button
-        type="button"
-        className="sum-toggle"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-controls="sum-details"
-      >
-        <span>
-          <span className="sum-kicker">ORDER SUMMARY</span>
-          <span className="sum-title">What you are paying for</span>
-          <span className="sum-tap">{open ? 'Tap to hide the details' : 'Tap to see what is included'}</span>
-        </span>
-        <span className="sum-caret" aria-hidden>
-          <CaretDownIcon />
-        </span>
-      </button>
-
-      <div className="sum-lead">
-        {PHOTO_SRC ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="sum-lead-chip" src={asset(PHOTO_SRC)} alt="" aria-hidden width={52} height={52} />
-        ) : (
-          <span className="sum-lead-chip sum-lead-ph" aria-hidden>
-            DS
-          </span>
-        )}
-        <span className="sum-lead-body">
-          <b>{START_TITLE}</b>
-          <span>{START_WITH}</span>
-        </span>
-        <span className="sum-lead-price">{feeLabel}</span>
-      </div>
-
-      {/* The bump's own line, only while it is on, with a way to take it back
-          off from here: on a phone the bump card may be far above by now. */}
-      {bump && (
-        <div className="sum-lead sum-bump">
-          <span className="sum-lead-chip sum-bump-chip" aria-hidden>
-            <span className="sum-bump-n">4</span>
-            <span className="sum-bump-pdf">PDF</span>
-          </span>
-          <span className="sum-lead-body">
-            <b>{BUMP_TITLE}</b>
-            <span>
-              {BUMP_KICKER} &middot;{' '}
-              <button type="button" className="sum-bump-remove" onClick={onRemoveBump}>
-                Remove
-              </button>
-            </span>
-          </span>
-          <span className="sum-lead-price">{bumpLabel}</span>
+    <div className="sum-stack">
+      <div className="sum-expert">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className="sum-expert-photo"
+          src={asset(EXPERT.photo)}
+          alt={EXPERT.name}
+          width={720}
+          height={960}
+          decoding="async"
+        />
+        <div className="sum-expert-body">
+          <span className="sum-expert-kicker">Your consultation is with</span>
+          <span className="sum-expert-name">{EXPERT.name}</span>
+          <span className="sum-expert-cred">{EXPERT.credential}</span>
+          <p className="sum-expert-bio">
+            Creator of the <b>Five Intelligence Method</b>. Has worked with{' '}
+            <b>25,000+ clients</b> across <b>20+ countries</b> and authored <b>7 books</b>.
+          </p>
         </div>
-      )}
+      </div>
 
-      <div id="sum-details" className={open ? 'sum-details open' : 'sum-details'}>
-        <p className="sum-sub">WHAT IS INCLUDED</p>
-        {START_COVERS.length > 0 ? (
-          <ul className="sum-covers">
-            {START_COVERS.map((c) => (
-              <li key={c}>
-                <span className="ck" aria-hidden>
-                  <CheckIcon size={10} />
+      <div className="sum-inc">
+        <button
+          type="button"
+          className="sum-inc-toggle"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-controls="sum-details"
+        >
+          <span>What&rsquo;s included in your {feeLabel} consultation</span>
+          <span className="sum-caret" aria-hidden>
+            <CaretDownIcon />
+          </span>
+        </button>
+        <ol id="sum-details" className={open ? 'sum-inc-list open' : 'sum-inc-list'}>
+          {START_INCLUDED.map((it, i) => (
+            <li key={it.title}>
+              <span className="sum-inc-n" aria-hidden>
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <span>
+                <b>{it.title}</b>
+                <span>{it.body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="sum-pay">
+        {/* The bump's own line, only while it is on, with a way to take it
+            back off from here. */}
+        {bump && (
+          <div className="sum-lines">
+            <div className="sum-line">
+              <span>Consultation</span>
+              <span>{feeLabel}</span>
+            </div>
+            <div className="sum-line sum-line-bump">
+              <span className="sum-bundle">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  className="sum-guide-thumb sum-guide-thumb-lg"
+                  src={asset(BUMP_COVER)}
+                  alt=""
+                  width={240}
+                  height={240}
+                  decoding="async"
+                />
+                <span>
+                  {BUMP_TITLE}
+                  <button type="button" className="sum-bump-remove" onClick={onRemoveBump}>
+                    Remove
+                  </button>
                 </span>
-                <span>{c}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="sum-todo">[TODO: the line items this {feeLabel} includes]</p>
+              </span>
+              <span>{bumpLabel}</span>
+            </div>
+            <ul className="sum-guides">
+              {BUMP_ITEMS.map((it) => (
+                <li key={it.title}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    className="sum-guide-thumb"
+                    src={asset(it.thumb)}
+                    alt=""
+                    width={240}
+                    height={240}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span>{it.title}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
-      </div>
-
-      <div className="sum-rule" />
-
-      <div className="sum-total">
-        <span className="sum-total-label">Total</span>
-        <span key={totalLabel(bump)} className="sum-total-fig">
-          {totalLabel(bump)}
-        </span>
-      </div>
-
-      <div className="sum-method">
-        <CardIcon />
-        <span>
-          <b>UPI &middot; Cards &middot; NetBanking</b>
-          <span>Paid securely through Razorpay.</span>
-        </span>
-      </div>
-
-      <div className="sum-scope">
-        <b>What this {feeLabel} covers</b>
-        <p>{START_SCOPE}</p>
-        {bump && <p>{BUMP_SCOPE}</p>}
+        <div className="sum-total">
+          <span className="sum-total-label">Total</span>
+          <span key={totalLabel(bump)} className="sum-total-fig">
+            {totalLabel(bump)}
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -683,9 +755,15 @@ function OrderBump({
       <span className="bump-list" role="list">
         {BUMP_ITEMS.map((it) => (
           <span className="bump-item" role="listitem" key={it.title}>
-            <span className="ck" aria-hidden>
-              <CheckIcon size={10} />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className="bump-thumb"
+              src={asset(it.thumb)}
+              alt=""
+              width={240}
+              height={240}
+              decoding="async"
+            />
             <span>
               <b>{it.title}</b>
               <span>{it.sub}</span>
