@@ -25,6 +25,10 @@ import { PAY_KEY } from '@/lib/booking';
  *  (components/shared/BookingHandoff.tsx). */
 const BOOKING_URL = 'https://cal.hashboard.in/fimscliniq/discovery-call-with-dhvani';
 
+/* The "cannot find a time" section uses the site-wide number (lib/legal.ts). */
+const RESCUE_WA_DIGITS = PHONE_DIGITS;
+const RESCUE_WA_LABEL = LEGAL.phone;
+
 const RESCUE_WA_TEXT = encodeURIComponent(
   "Hi, I've paid but none of the listed slots work for me. My details: Name: | Email: | Phone: | Preferred day and time:",
 );
@@ -194,17 +198,15 @@ function BookACall() {
               will set up your slot personally.
             </p>
             <div className="bk-rescue-acts">
-              {PHONE_DIGITS ? (
-                <a
-                  className="bk-rescue-wa"
-                  href={`https://wa.me/${PHONE_DIGITS}?text=${RESCUE_WA_TEXT}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <WhatsappIcon size={17} />
-                  Message us on WhatsApp
-                </a>
-              ) : null}
+              <a
+                className="bk-rescue-wa"
+                href={`https://wa.me/${RESCUE_WA_DIGITS}?text=${RESCUE_WA_TEXT}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <WhatsappIcon size={17} />
+                Message us on WhatsApp
+              </a>
               {RESCUE_MAILTO ? (
                 <a className="bk-rescue-mail" href={RESCUE_MAILTO}>
                   Email us
@@ -212,7 +214,9 @@ function BookACall() {
               ) : null}
             </div>
             <p className="bk-rescue-direct">
-              {PHONE_DIGITS ? <a href={`https://wa.me/${PHONE_DIGITS}`}>{LEGAL.phone}</a> : LEGAL.phone}
+              <a href={`https://wa.me/${RESCUE_WA_DIGITS}`} target="_blank" rel="noopener noreferrer">
+                {RESCUE_WA_LABEL}
+              </a>
               <span aria-hidden> · </span>
               {LEGAL.email ? <a href={`mailto:${LEGAL.email}`}>{LEGAL.email}</a> : EMAIL_LABEL}
             </p>

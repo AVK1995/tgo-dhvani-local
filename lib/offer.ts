@@ -28,6 +28,24 @@ export const START_COVERS: string[] = [
   'Clarity on whether the 90-Day Programme is the right next step for you',
 ];
 
+/** The checkout's numbered "what's included" list: a short title over each
+ *  approved START_COVERS line, which stays verbatim as the description. */
+export const START_INCLUDED: { title: string; body: string }[] = [
+  { title: 'Your reports, reviewed', body: START_COVERS[0] },
+  { title: 'Your daily patterns', body: START_COVERS[1] },
+  { title: 'Your Five Intelligence read', body: START_COVERS[2] },
+  { title: 'Your personalised roadmap', body: START_COVERS[3] },
+  { title: 'Your choice, after the call', body: START_COVERS[4] },
+];
+
+/** The checkout's "your consultation is with" card. Every fact is from the
+ *  landing page's Expert section (app/_landing/Expert.tsx). */
+export const EXPERT = {
+  name: 'Dhvani Shah',
+  credential: 'Registered Dietitian · PG in Nutrition',
+  photo: '/dhvani-shah.webp',
+} as const;
+
 /** What the fee is and is not, in the client's terms. */
 export const START_SCOPE =
   'The ₹97 is a one-time booking fee that secures your initial consultation. Because it reserves your consultation slot, it is non-refundable. It is separate from any programme you may choose to enrol into after your consultation.';
@@ -39,16 +57,35 @@ export const BUMP_FLAG = 'Recommended';
 export const BUMP_KICKER = 'One-time add-on';
 export const BUMP_LEDE = '4 ready-to-use guides for your liver & gut health.';
 /** Short name for the summary line, the docked toggle and fulfilment. */
-export const BUMP_TITLE = '4 Liver Health Guides';
-export const BUMP_ITEMS: { title: string; sub: string }[] = [
-  { title: 'Liver-Friendly Grocery Guide', sub: 'What to buy, swap & skip on every shop' },
-  { title: '5 Potent Remedies to Heal Your Gut Lining', sub: 'Simple remedies with everyday ingredients' },
-  { title: '7-Day Liver Detox Protocol', sub: 'A clear day-by-day plan for one week' },
-  { title: 'Understanding Your Liver Reports', sub: 'What the numbers on your reports mean' },
+export const BUMP_TITLE = '4 Liver & Gut Health Guides';
+/* Thumbnails: the client's covers from public/guides-thumbnails (1254px PNG,
+   ~2MB each), resized to 240px WebP (~15KB) in public/checkout/guides. */
+export const BUMP_COVER = '/checkout/guides/bundle.webp';
+export const BUMP_ITEMS: { title: string; sub: string; thumb: string }[] = [
+  {
+    title: 'Liver-Friendly Grocery Guide',
+    sub: 'What to buy, swap & skip on every shop',
+    thumb: '/checkout/guides/grocery.webp',
+  },
+  {
+    title: '5 Potent Remedies to Heal Your Gut Lining',
+    sub: 'Simple remedies with everyday ingredients',
+    thumb: '/checkout/guides/gut-remedies.webp',
+  },
+  {
+    title: '7-Day Liver Detox Protocol',
+    sub: 'A clear day-by-day plan for one week',
+    thumb: '/checkout/guides/detox-7-day.webp',
+  },
+  {
+    title: 'Understanding Your Liver Reports',
+    sub: 'What the numbers on your reports mean',
+    thumb: '/checkout/guides/liver-reports.webp',
+  },
 ];
 /** Added under START_SCOPE while the bump is in the order. */
 export const BUMP_SCOPE =
-  'The 4 Liver Health Guides are a separate one-time purchase of digital PDF guides, added to this payment.';
+  'The 4 Liver & Gut Health Guides are a separate one-time purchase of digital PDF guides, added to this payment.';
 
 /* Neutral labels for Razorpay's sheet, the GA4 item and Pabbly. They never reach
    Meta, and are kept apart from START_TITLE so a condition word cannot leak into

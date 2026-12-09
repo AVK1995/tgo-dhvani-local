@@ -384,6 +384,11 @@
   animation: sdpDotPulse 2s ease-out infinite;
 }
 @keyframes sdpDotPulse { 0% { transform: scale(.6); opacity: .5; } 100% { transform: scale(2.6); opacity: 0; } }
+/* Desktop: one line. Wrapped, the text box keeps its full max-width while the
+   two balanced lines sit narrower inside it, leaving empty bands either side. */
+@media (min-width: 900px) {
+  .sdp-eyebrow-pill { max-width: none; white-space: nowrap; }
+}
 
 .sdp-root .sdp-hero-sub {
   width: 100%; max-width: 760px;
@@ -404,6 +409,8 @@
   gap: 8px; margin: 6px auto 18px; max-width: 860px;
 }
 .sdp-hero-markers-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+/* Line breaks used by the phone layout only (see MOBILE_ORDER in Hero.tsx). */
+.sdp-marker-break { display: none; }
 .sdp-marker-chip {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   font-family: var(--fb); font-size: 12px; font-weight: 700;
@@ -1034,6 +1041,13 @@
   .sdp-root h2.sdp-h2 { font-size: 30px; line-height: 1.15; }
   .sdp-eyebrow-pill { font-size: 10px; letter-spacing: .1em; padding: 8px 14px 8px 12px; border-radius: 16px; }
   .sdp-hero-markers, .sdp-hero-markers-row { gap: 6px; }
+  /* Phone: one wrapping flex line regrouped into 3 by `order` + two breaks:
+     Grades · Belly Fat / High Cholesterol · IBS · High BP / Constipation ·
+     Insulin Resistance. */
+  .sdp-hero-markers { flex-direction: row; flex-wrap: wrap; justify-content: center; row-gap: 0; }
+  .sdp-hero-markers-row { display: contents; }
+  .sdp-hero-markers .sdp-marker-chip { order: var(--m-order, 99); margin: 3px 0; }
+  .sdp-marker-break { display: block; flex-basis: 100%; height: 0; order: var(--m-order); }
   .sdp-marker-chip { font-size: 10.5px; padding: 6px 10px; letter-spacing: .04em; gap: 6px; }
   .sdp-marker-dot { width: 6px; height: 6px; flex-basis: 6px; }
 

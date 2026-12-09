@@ -16,7 +16,19 @@ const CHIP_ROWS = [
   ['Constipation', 'IBS', 'Insulin Resistance', 'High BP'],
 ] as const;
 
-const d = (s: string) => ({ '--d': s }) as CSSProperties;
+/* Phone layout (≤640px only), as 3 lines: CSS `order` regroups the same chips,
+   with two zero-height breaks between the lines. Desktop keeps CHIP_ROWS. */
+const MOBILE_ORDER: Record<string, number> = {
+  'Grades 1, 2 or 3 Fatty Liver': 1,
+  'Belly Fat': 2,
+  'High Cholesterol': 4,
+  IBS: 5,
+  'High BP': 6,
+  Constipation: 8,
+  'Insulin Resistance': 9,
+};
+
+const d =(s: string) => ({ '--d': s }) as CSSProperties;
 
 export function Hero() {
   return (
@@ -61,13 +73,19 @@ export function Hero() {
           {CHIP_ROWS.map((row, r) => (
             <div className="sdp-hero-markers-row" key={r}>
               {row.map((m) => (
-                <span className="sdp-marker-chip" key={m}>
+                <span
+                  className="sdp-marker-chip"
+                  key={m}
+                  style={{ '--m-order': MOBILE_ORDER[m] ?? 99 } as CSSProperties}
+                >
                   <span className="sdp-marker-dot" aria-hidden />
                   {m}
                 </span>
               ))}
             </div>
           ))}
+          <span className="sdp-marker-break" style={{ '--m-order': 3 } as CSSProperties} aria-hidden />
+          <span className="sdp-marker-break" style={{ '--m-order': 7 } as CSSProperties} aria-hidden />
         </div>
 
         <div className="sdp-hero-portrait" data-sdp-reveal style={d('.22s')}>
